@@ -226,7 +226,7 @@ test('metadados, sitemap e detalhes públicos refletem a mesma política de SEO'
 
 test('canonical e robots estão no head inicial para navegador, Googlebot e inspeção', async ({ page }) => {
   for (const agent of ['Mozilla/5.0', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'Google-InspectionTool/1.0']) {
-    for (const pathname of ['/', '/rede/whatsapp', '/nicho/adulto', '/link/seo-free-01', '/descobrir/' + adultCollection, '/login']) {
+    for (const pathname of ['/', '/rede/whatsapp', '/nicho/adulto', '/link/seo-free-01', '/descobrir/' + adultCollection, '/termos', '/privacidade', '/login']) {
       const response = await page.request.get(origin + pathname, { headers: { 'User-Agent': agent } })
       expect(response.status()).toBe(200)
       const html = await response.text()
