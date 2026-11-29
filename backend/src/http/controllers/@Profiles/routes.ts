@@ -1,3 +1,4 @@
+import {publicProfileSeo,setProfileSeoForTest} from '@/repositories/profile-seo'
 import {readProfileDiagnostics,dismissProfileDiagnostic,diagnosticsQuery} from '@/repositories/profile-diagnostics'
 import * as agency from '@/repositories/agency-clients'
 import * as transfers from '@/repositories/profile-ownership-transfer'
@@ -37,7 +38,7 @@ import { logDomainEvent } from '@/observability/logger'
 import * as profiles from '@/repositories/profiles-repository'
 import { profileValidationPorts, type ProfileValidationPorts } from '@/use-cases/@Profiles/validate-profile'
 let testDb: PrismaClient | null = null, testPorts: ProfileValidationPorts | null = null
-export function setProfilesForTest(db: PrismaClient | null, ports: ProfileValidationPorts | null = null) { if (process.env.NODE_ENV === 'test') { testDb = db; testPorts = ports } }
+export function setProfilesForTest(db: PrismaClient | null, ports: ProfileValidationPorts | null = null) { if (process.env.NODE_ENV === 'test') { testDb = db; testPorts = ports; setProfileSeoForTest(db) } }
 type Context = ProfileActor
 async function run(q: FastifyRequest, r: FastifyReply, privateRoute: boolean, work: (db: PrismaClient, actor: Context) => Promise<unknown>) {
   r.header('cache-control', 'private, no-store').header('x-content-type-options', 'nosniff')
@@ -191,7 +192,7 @@ export async function profilesRoutes(app: FastifyInstance) {
   app.get('/profiles/:slug', (q, r) => run(q, r, false, async(db, actor) => {
     const slug=slugParams.parse(q.params).slug,result=await profiles.publicProfile(db,actor.tenantId,slug,actor.age)
     const {locale}=z.object({locale:profileLocale.optional()}).strict().parse(q.query)
-    return result.restricted?result:{...localizeProfile(result,locale),measurement:await profileMeasurementDescriptor(db,actor.tenantId,slug,result.publishedRevisionId)}
+    return result.restricted?result:{...localizeProfile(result,locale),seo:await publicProfileSeo(db,actor.tenantId,slug),measurement:await profileMeasurementDescriptor(db,actor.tenantId,slug,result.publishedRevisionId)}
   }))
   app.get('/profiles/:slug/avatar/:id', (q, r) => run(q, r, false, async (db, actor) => { const p = slugParams.extend({ id: asset }).parse(q.params); const bytes = await profiles.profileAvatar(db, actor, p.id, p.slug); return r.type(avatarContentType(bytes)).send(bytes) }))
   app.get('/profiles/:slug/media/:id', (q, r) => run(q, r, false, async (db, actor) => { const p = slugParams.extend({ id: asset }).parse(q.params); const bytes = await profiles.profileAvatar(db, actor, p.id, p.slug,true); return r.type(avatarContentType(bytes)).send(bytes) }))

@@ -143,9 +143,8 @@ test('Telegram conecta seleções úteis por interesse sem expor conteúdo restr
   expect(html).not.toContain(secretDescription)
   expect(html).not.toContain('SEO_BETTING_RESTRICTED_BODY')
   const ageDialog = page.getByRole('dialog', {name:'Conteúdo para maiores de 18 anos'})
-  // The hydrated age gate is the readiness condition; background auth is unrelated to this journey.
-  await expect(ageDialog).toBeVisible()
-  await declineAge(page)
+  // A mixed network shows only its public catalog until a restricted surface is selected.
+  await expect(page.getByRole('heading',{name:'Como encontrar e entrar em grupos do Telegram'})).toBeVisible()
   await expect(ageDialog).toHaveCount(0)
   const section = page.getByRole('region', {name:'Grupos do Telegram por interesse'})
   await expect(section.getByRole('link')).toHaveText([editorial.collections[1].title + ' · +18', editorial.collections[2].title, editorial.collections[0].title])
@@ -345,7 +344,7 @@ test('paginação tem links HTML e canonical próprio, e cursor adulto não atra
   // The Suspense placeholder has the same heading; wait for the real catalog before measuring it.
   await expect(page.getByRole('button', { name: 'Mostrar mais', exact: true })).toBeVisible()
   const heading = page.getByRole('heading', { level: 1 })
-  await expect(heading).toHaveText('Grupos e links por assunto')
+  await expect(heading).toHaveText('Tem Link Aqui')
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.evaluate(() => document.fonts.ready)

@@ -8,6 +8,7 @@ import { metadataFromSeo } from '@/domain/crawler-policy'
 import { loadCatalog, oneSlug } from '@/lib/catalog-page'
 import { PublicCollectionsSection } from '@/features/catalog/server/public-collections'
 import { TelegramGuide } from '@/features/catalog/components/telegram-guide'
+import { WhatsAppGuide } from '@/features/catalog/components/whatsapp-guide'
 
 export const dynamic = 'force-dynamic'
 
@@ -87,6 +88,7 @@ export default async function Page({
       {topics}
       {betting}
       {showTopics && slug === 'telegram' ? <TelegramGuide /> : null}
+      {showTopics && slug === 'whatsapp' ? <WhatsAppGuide /> : null}
     </FacetCatalog>
   )
 }

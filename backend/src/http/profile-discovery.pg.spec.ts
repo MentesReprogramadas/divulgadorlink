@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { app } from '@/app'
 import { setProfilesForTest } from '@/http/controllers/@Profiles/routes'
 import { setTenantsRepositoryForTest } from '@/http/tenant'
+import {indexableProfileEntries} from '@/repositories/profile-seo'
 const url=process.env.ANALYTICS_DATABASE_URL
 if(!url||!['localhost','127.0.0.1'].includes(new URL(url).hostname))throw new Error('Disposable local database required')
 const db=new PrismaClient({datasources:{db:{url}}})
@@ -20,6 +21,48 @@ beforeEach(async()=>{
 afterAll(async()=>{setProfilesForTest(null);await db.$disconnect()})
 function call(method:'GET'|'PATCH'|'PUT'|'DELETE',path:string,body?:unknown,user:string|null=owner,tokenTenant=tenant,hostTenant=tenant,cookie?:string){return app.inject({method,url:'/api/v1/'+path,headers:{host:hostTenant+'.test',...(user?{authorization:'Bearer '+app.jwt.sign({sub:user,tenantId:tokenTenant,role:'USER',typ:'access'})}:{}),...(cookie?{cookie}:{})},...(body?{payload:body}:{})})}
 async function enable(enabled=true,expectedVersion=0){const response=await call('PATCH','me/profile/discovery',{enabled,nicheId:niche,expectedVersion});expect(response.statusCode,response.body).toBe(200)}
+it('SEO exige opt-in, snapshot público e projeção anônima; sitemap respeita opt-out imediato',async()=>{
+ expect((await call('GET','profiles/pagina-publica',undefined,null)).json().seo).toEqual({indexable:false})
+ expect(await indexableProfileEntries(db,tenant)).toEqual([])
+ await enable()
+ const response=await call('GET','profiles/pagina-publica',undefined,null)
+ expect(response.json()).toMatchObject({name:'Ana pública',seo:{indexable:true}})
+ expect(response.body).not.toContain('SENTINELA')
+ expect(await indexableProfileEntries(db,tenant)).toEqual([{path:'/p/pagina-publica',updatedAt:''}])
+ expect(await indexableProfileEntries(db,tenant,0)).toEqual([])
+ expect(await indexableProfileEntries(db,tenant,1)).toEqual([{path:'/p/pagina-publica',updatedAt:''}])
+ expect((await call('GET','sitemap',undefined,null)).json().entries).toContainEqual({path:'/p/pagina-publica',updatedAt:''})
+ expect(await indexableProfileEntries(db,foreign)).toEqual([])
+ await enable(false,1)
+ expect((await call('GET','profiles/pagina-publica',undefined,null)).json().seo).toEqual({indexable:false})
+ expect(await indexableProfileEntries(db,tenant)).toEqual([])
+})
+it('SEO não libera nicho adulto ou privado nem perfil adulto após cookie de idade',async()=>{
+ await enable()
+ await db.niche.update({where:{id:niche},data:{requiresAge:true}})
+ expect((await call('GET','profiles/pagina-publica',undefined,null,tenant,tenant,'age=yes')).json().seo).toEqual({indexable:false})
+ expect(await indexableProfileEntries(db,tenant)).toEqual([])
+ await db.niche.update({where:{id:niche},data:{requiresAge:false,isPublicFacet:false}})
+ expect((await call('GET','profiles/pagina-publica',undefined,null)).json().seo).toEqual({indexable:false})
+ await db.niche.update({where:{id:niche},data:{isPublicFacet:true}})
+ const current=await db.profile.findUniqueOrThrow({where:{id:profile}})
+ await db.profile.update({where:{id:profile},data:{publication:{...(current.publication as Prisma.JsonObject),requiresAge:true}}})
+ expect((await call('GET','profiles/pagina-publica',undefined,null)).json()).toEqual({restricted:true})
+ expect((await call('GET','profiles/pagina-publica',undefined,null,tenant,tenant,'age=yes')).json().seo).toEqual({indexable:false})
+ expect(await indexableProfileEntries(db,tenant)).toEqual([])
+})
+it('SEO exclui página vazia, usuário suspenso e publicação removida',async()=>{
+ await enable()
+ const row=await db.profile.findUniqueOrThrow({where:{id:profile}})
+ await db.profile.update({where:{id:profile},data:{publication:{...(row.publication as Prisma.JsonObject),items:[]}}})
+ expect((await call('GET','profiles/pagina-publica',undefined,null)).json().seo).toEqual({indexable:false})
+ await db.profile.update({where:{id:profile},data:{publication:row.publication!}})
+ await db.user.update({where:{id:owner},data:{status:'BANNED'}})
+ expect(await indexableProfileEntries(db,tenant)).toEqual([])
+ await db.user.update({where:{id:owner},data:{status:'ACTIVE'}})
+ await db.profile.update({where:{id:profile},data:{publication:Prisma.DbNull,publishedVersion:null}})
+ expect(await indexableProfileEntries(db,tenant)).toEqual([])
+})
 it('F24-T01/AC01/I01 apenas opt-in publicado e ativo; usa snapshot, nunca rascunho; desligar tem efeito imediato',async()=>{
  expect((await call('GET','profiles')).json().profiles).toHaveLength(0)
  await enable();const response=await call('GET','profiles?q=Ana');expect(response.statusCode).toBe(200);expect(response.json().profiles).toHaveLength(1);expect(response.body).not.toMatch(/SENTINELA|ownerId|passwordHash|publication/)

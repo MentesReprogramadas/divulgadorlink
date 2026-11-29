@@ -89,7 +89,7 @@ export async function middleware(request: NextRequest) {
     if(resolved.mode==='FALLBACK')return finish(request,NextResponse.redirect(new URL('/p/'+resolved.slug,central),307),csp)
     headers.set('x-profile-tenant-host',personal.tenantHost);headers.set('x-profile-hostname',personal.hostname);headers.set('x-profile-slug',resolved.slug)
     const next=new URL('/p/'+resolved.slug+request.nextUrl.search,request.url)
-    const output=NextResponse.rewrite(next,{request:{headers}});output.headers.set('cache-control','private, no-store');output.headers.set('x-robots-tag','noindex, follow');return finish(request,output,csp)
+    const output=NextResponse.rewrite(next,{request:{headers}});output.headers.set('cache-control','private, no-store');return finish(request,output,csp)
   }
   const destination=await loadAffiliateInviteDestination(request)
   if(destination)return finish(request,NextResponse.redirect(destination,307),csp)

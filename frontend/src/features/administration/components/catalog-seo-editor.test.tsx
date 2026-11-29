@@ -10,6 +10,17 @@ const editorial={version:3,facets:{},links:{},collections:[]}
 const facets={niches:[{slug:'adulto',name:'Adulto'}],networks:[{slug:'telegram',name:'Telegram'}]}
 
 describe('edição SEO administrativa',()=>{
+  it('explica a prévia obsoleta e atualiza o estado após uma nova aprovação',async()=>{
+    const preview={title:'Comunidade adulta',description:'Apresentação pública autorizada.',explicit:true,approved:false,fingerprint:'a'.repeat(64)}
+    api.mockResolvedValueOnce({status:200,body:{version:3,preview,name:'Comunidade',description:'Texto original',requiresAge:true,previewStatus:{status:'stale',reason:'content_or_review_changed'}}})
+    render(<LinkSeoEditor linkId="adulto" />)
+    expect(await screen.findByText('O anúncio mudou. Revise a prévia antes de aprovar novamente.')).not.toBeNull()
+    fireEvent.click(screen.getByRole('checkbox',{name:'Prévia pública revisada e aprovada'}))
+    api.mockResolvedValueOnce({status:200,body:{...editorial,version:4}})
+    fireEvent.click(screen.getByRole('button',{name:'Salvar prévia'}))
+    await waitFor(()=>expect(screen.queryByText('O anúncio mudou. Revise a prévia antes de aprovar novamente.')).toBeNull())
+    expect(screen.getByText('Prévia aprovada para a revisão atual do anúncio.')).not.toBeNull()
+  })
   it('carrega os IDs da coleção e omite a curadoria quando o campo é limpo',async()=>{
     const user=userEvent.setup()
     const collection={slug:'ofertas',title:'Ofertas selecionadas',description:'Seleção editorial.',networkSlug:'telegram',nicheSlug:null,approved:false,explicit:false,linkIds:['one','two']}

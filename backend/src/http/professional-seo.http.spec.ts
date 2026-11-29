@@ -58,7 +58,7 @@ it('indexes an approved adult preview and collection without revealing restricte
   repo().niches.push(niche)
   const link=repo().addLink({id:'adult-link',tenantId,status:'PUBLISHED',nicheId:niche.id,name:'restricted-original-sentinel',description:'restricted-body-sentinel'})
   const copy={title:'Comunidade adulta autorizada',description:'Apresentação pública aprovada para maiores de 18 anos.',explicit:true,approved:true}
-  await editorial({links:{[link.id]:{...copy,fingerprint:linkFingerprint(link)}},collections:[{...copy,slug:'telegram-adulto',networkSlug:'telegram',nicheSlug:'adulto'}]})
+  await editorial({links:{[link.id]:{...copy,fingerprintVersion:2,fingerprint:linkFingerprint(link)}},collections:[{...copy,slug:'telegram-adulto',networkSlug:'telegram',nicheSlug:'adulto'}]})
   const detail=await get('/links/'+link.id)
   expect(detail.json().seo).toMatchObject({robots:'index,follow',rating:'adult'})
   expect(detail.body).not.toContain('restricted-original-sentinel')
@@ -73,6 +73,24 @@ it('indexes an approved adult preview and collection without revealing restricte
   expect(collection.json().organic).toEqual([])
   const paths=(await get('/sitemap')).json().entries.map((row:{path:string})=>row.path)
   expect(paths).toEqual(expect.arrayContaining(['/nicho/adulto','/link/adult-link','/descobrir/telegram-adulto']))
+  const current=repo().links.find(row=>row.id===link.id)!
+  current.updatedAt=new Date('2026-11-29')
+  expect((await get('/links/'+link.id,'age=no')).json().seo.robots).toBe('index,follow')
+  expect((await get('/links/'+link.id)).json()).not.toHaveProperty('previewStatus')
+  current.ownerHidden=true
+  expect((await get('/catalog-collections')).json().collections).toEqual([])
+  current.ownerHidden=false
+  current.status='UNAVAILABLE'
+  expect((await get('/catalog-collections')).json().collections).toEqual([])
+  current.status='PUBLISHED'
+  expect((await get('/catalog-collections')).json().collections).toHaveLength(1)
+  current.mediaVersion=1
+  expect((await get('/catalog-collections')).json().collections).toEqual([])
+  expect((await get('/links/'+link.id,'age=no')).json().seo.robots).toBe('noindex,nofollow')
+  current.mediaVersion=0
+  current.moderationRevision='new-human-review'
+  expect((await get('/catalog-collections')).json().collections).toEqual([])
+  current.moderationRevision=undefined
   repo().links.find(row=>row.id===link.id)!.description='changed-sentinel'
   const changed=await get('/links/'+link.id)
   expect(changed.json().seo.robots).toBe('noindex,nofollow')
@@ -83,7 +101,7 @@ it('indexes an approved adult preview and collection without revealing restricte
 it('keeps betting distinct from explicit sexual content and exposes no unapproved collection',async()=>{
   const link=repo().addLink({id:'bet',tenantId,status:'PUBLISHED',nicheId:'niche-apostas',name:'private betting text'})
   const copy={title:'Comunidade de apostas esportivas',description:'Discussão de esportes e apostas para maiores de 18 anos.',explicit:false,approved:true}
-  await editorial({links:{[link.id]:{...copy,fingerprint:linkFingerprint(link)}},collections:[{...copy,slug:'apostas-telegram',networkSlug:'telegram',nicheSlug:'apostas'},{...copy,slug:'draft',networkSlug:'telegram',nicheSlug:'apostas',approved:false}]})
+  await editorial({links:{[link.id]:{...copy,fingerprintVersion:2,fingerprint:linkFingerprint(link)}},collections:[{...copy,slug:'apostas-telegram',networkSlug:'telegram',nicheSlug:'apostas'},{...copy,slug:'draft',networkSlug:'telegram',nicheSlug:'apostas',approved:false}]})
   expect((await get('/links/bet')).json().seo.rating).toBeUndefined()
   expect((await get('/catalog-collections/apostas-telegram')).json().seo.rating).toBeUndefined()
   expect((await get('/catalog-collections/draft')).statusCode).toBe(404)
@@ -106,7 +124,7 @@ it('paginates all public previews on restricted facets without repeating the fir
   const links:SeoEditorial['links']={}
   for(let i=0;i<25;i++){
     const row=repo().addLink({id:'preview-'+i,tenantId,status:'PUBLISHED',nicheId:'niche-apostas',name:'original-secret-'+i})
-    links[row.id]={title:'Prévia '+i,description:'Apresentação pública revisada.',explicit:false,approved:true,fingerprint:linkFingerprint(row)}
+    links[row.id]={title:'Prévia '+i,description:'Apresentação pública revisada.',explicit:false,approved:true,fingerprintVersion:2,fingerprint:linkFingerprint(row)}
   }
   await editorial({links})
   const first=(await get('/niches/apostas?limit=24')).json()
@@ -123,7 +141,7 @@ it('propagates custom sexual classification to serving and rejects inconsistent 
   repo().niches.push({...repo().niches[0]!,id:'custom',slug:'custom',name:'Comunidade customizada',requiresAge:true})
   const link=repo().addLink({id:'custom-preview',tenantId,status:'PUBLISHED',nicheId:'custom',name:'private'})
   const copy={title:'Apresentação pública',description:'Conteúdo para maiores de 18 anos.',explicit:false,approved:true}
-  await editorial({facets:{'niche:custom':{...copy,explicit:true}},links:{[link.id]:{...copy,fingerprint:linkFingerprint(link)}}})
+  await editorial({facets:{'niche:custom':{...copy,explicit:true}},links:{[link.id]:{...copy,fingerprintVersion:2,fingerprint:linkFingerprint(link)}}})
   expect((await get('/links/custom-preview')).json().seo.rating).toBe('adult')
   repo().addUser({id:'review-admin',tenantId,status:'ACTIVE',role:'ADMIN',identifiers:[]})
   const authorization='Bearer '+app.jwt.sign({sub:'review-admin',tenantId,role:'ADMIN',typ:'access'})

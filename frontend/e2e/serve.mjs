@@ -24,7 +24,7 @@ kwIDAQAB
 const children = []
 
 function start(args, cwd, env) {
-  const child = spawn(args[0], args.slice(1), { cwd, env, stdio: 'inherit', shell: false })
+  const child = spawn(args[0], args.slice(1), { cwd, env, stdio: 'inherit', shell: false, windowsHide: true })
   child.once('error', error => console.error('E2E child failed to start:', args[1], error.message))
   child.once('exit', (code, signal) => console.error('E2E child exited:', args[1], 'code=', code, 'signal=', signal))
   children.push(child)
@@ -263,7 +263,7 @@ const webEnv = {
   PROFILE_HOST_BASES:JSON.stringify({'pages.localhost':'checklist.localhost'}),
   TENANT_HOST: '',
 }
-const build = development ? null : spawnSync(process.execPath, [next, 'build'], { cwd: frontend, env: webEnv, stdio: 'inherit', shell: false })
+const build = development ? null : spawnSync(process.execPath, [next, 'build'], { cwd: frontend, env: webEnv, stdio: 'inherit', shell: false, windowsHide: true })
 if (build && build.status !== 0) {
   for (const child of children) {
     if (child.pid) killTree(child.pid)

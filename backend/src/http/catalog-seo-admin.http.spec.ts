@@ -30,6 +30,7 @@ describe('admin editorial SEO',()=>{
     const preview={expectedVersion:0,title:'Comunidade adulta',description:'Apresentação pública aprovada.',explicit:true,approved:true}
     const saved=await call('PUT','/links/adult',preview)
     expect(saved.statusCode).toBe(200)
+    expect(saved.json().links.adult.fingerprintVersion).toBe(2)
     expect(approvedPreview(saved.json(),link)?.title).toBe(preview.title)
     const changed=await call('PUT','',{expectedVersion:1,facets:{},collections:[]})
     expect(changed.json().links.adult).toEqual(saved.json().links.adult)
@@ -38,14 +39,30 @@ describe('admin editorial SEO',()=>{
     const foreign=repo().addLink({id:'foreign',tenantId:'other',status:'PUBLISHED'})
     expect((await call('GET','/links/'+foreign.id)).statusCode).toBe(404)
   })
+  it('explica ausência, aprovação e revogação sem invalidar atualizações operacionais',async()=>{
+    repo().addLink({id:'reviewed',tenantId,status:'PUBLISHED',nicheId:'niche-apostas'})
+    const missing=await call('GET','/links/reviewed')
+    expect(missing.json().previewStatus).toEqual({status:'missing',reason:'preview_missing'})
+    expect(missing.headers['cache-control']).toBe('private, no-store')
+    const text={title:'Comunidade revisada',description:'Resumo público aprovado.',explicit:false,approved:true}
+    expect((await call('PUT','/links/reviewed',{expectedVersion:0,...text})).statusCode).toBe(200)
+    const row=repo().links.find(link=>link.id==='reviewed')!
+    row.updatedAt=new Date('2026-11-29')
+    expect((await call('GET','/links/reviewed')).json().previewStatus).toEqual({status:'approved',reason:'current_content_approved'})
+    row.moderationRevision='new-review'
+    expect((await call('GET','/links/reviewed')).json().previewStatus).toEqual({status:'stale',reason:'content_or_review_changed'})
+    expect((await call('PUT','/links/reviewed',{expectedVersion:1,...text,approved:false})).statusCode).toBe(200)
+    expect((await call('GET','/links/reviewed')).json().previewStatus).toEqual({status:'unapproved',reason:'approval_required'})
+  })
   it('marca prévia desatualizada para nova revisão e impede conteúdo explícito sem restrição',async()=>{
     repo().addLink({id:'open',tenantId,status:'PUBLISHED',name:'Comunidade livre'})
     const text={expectedVersion:0,title:'Apresentação pública',description:'Resumo público revisado.',explicit:true,approved:true}
     expect((await call('PUT','/links/open',text)).statusCode).toBe(400)
     expect((await call('PUT','/links/open',{...text,explicit:false})).statusCode).toBe(200)
-    repo().links.find(row=>row.id==='open')!.updatedAt=new Date('2026-11-01')
+    repo().links.find(row=>row.id==='open')!.mediaVersion=1
     const stale=await call('GET','/links/open')
     expect(stale.json().preview.approved).toBe(false)
+    expect(stale.json().previewStatus).toEqual({status:'stale',reason:'content_or_review_changed'})
     expect((await call('PUT','',{expectedVersion:1,facets:{'network:telegram':{title:'Telegram',description:'Editorial da rede.',approved:true,explicit:true}},collections:[]})).statusCode).toBe(400)
   })
   it('coleção explícita precisa filtrar conteúdo restrito e não pode ocultar classificação adulta conhecida',async()=>{

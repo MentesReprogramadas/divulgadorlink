@@ -7,6 +7,7 @@ import { LiquidLens } from '@/components/ui/liquid-lens'
 import styles from './catalog-skeleton.module.css'
 import {DiscoveryFieldsSkeleton} from '@/features/catalog/discovery/discovery-skeleton'
 import { HomeHeroCopy } from './home-hero-copy'
+import heroStyles from './home-hero-copy.module.css'
 
 export function CatalogCardSkeleton({ actions, withFavorite = true,withImpressions=true }: { actions?: ReactNode; withFavorite?: boolean;withImpressions?:boolean }) {
   return <div className={card.card}><div className={card.body}><LiquidLens radius={20} />
@@ -26,7 +27,7 @@ export function SearchSkeleton() {
 }
 export function HomeSkeleton() {
   return <main className={home.publicPage}>
-    <section className={home.hero} aria-labelledby="home-title"><HomeHeroCopy /><SkeletonRegion label="Carregando busca"><div className={home.homeSearch}><Skeleton height={66} /></div><div className={home.heroNetworks}><span>Explore no</span>{[90, 90, 90].map((width, i) => <Skeleton key={i} width={width} height={40} />)}</div></SkeletonRegion></section>
+    <section className={heroStyles.intro} aria-labelledby="home-title"><HomeHeroCopy /><SkeletonRegion label="Carregando busca"><div className={home.homeSearch}><Skeleton height={66} /></div><div className={home.heroNetworks}><span>Explore no</span>{[90, 90, 90].map((width, i) => <Skeleton key={i} width={width} height={40} />)}</div></SkeletonRegion></section>
     <SkeletonRegion><div className={home.topics}>{[0, 1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} width={110} height={40} />)}</div></SkeletonRegion>
     <section className={home.catalogSection} aria-labelledby="loading-catalog-title">
       <header className={home.sectionHeading}><div><h2 id="loading-catalog-title">Catálogo de links</h2><Skeleton width={140} height={24} /></div><Skeleton width={110} height={44} /></header>

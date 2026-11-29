@@ -20,7 +20,7 @@ import { getAnalyticsRepository } from '@/repositories/analytics-repository'
 import { getConfigsRepository } from '@/repositories/configs-repository'
 import { getLinksRepository } from '@/repositories/links-repository'
 import { capLimit, decodeCursor, encodeCursor, InvalidCursorError, pageRanked } from '@/http/catalog-page'
-import { hasRestrictedCatalogContent, queryCatalogPage } from '@/http/catalog-query'
+import { queryCatalogPage } from '@/http/catalog-query'
 import { indexableEntries } from '@/http/sitemap-index'
 import { rankHome, rankNiche, visibleForAge } from '@/use-cases/@Search/rank-links'
 import { ResourceNotFoundError } from '@/use-cases/errors/resource-not-found-error'
@@ -401,10 +401,6 @@ async function getFacet(
       })
     }
     const limit = capLimit(query.limit)
-    const hasRestrictedContent = age === 'unknown' && (process.env.NODE_ENV === 'test'
-      ? linksFor().some(row => row.requiresAge && matchesDiscovery(row,filters)
-        && (kind === 'niche' ? row.nicheSlug === slug && (!filterNetwork || row.networkSlug === filterNetwork) : row.networkSlug === slug && (!filterNiche || row.nicheSlug === filterNiche)))
-      : await hasRestrictedCatalogContent(prisma,{tenantId:tenant.id,nicheSlug:kind==='niche'?slug:filterNiche,networkSlug:kind==='network'?slug:filterNetwork,filters}))
     const origin: AnalyticsOrigin = kind === 'niche' ? 'niche-home' : 'network-home'
     const sendPage = async (
       sponsoredRows: CardSource[],
@@ -418,7 +414,6 @@ async function getFacet(
         seo: facetSeo(indexableIds,Boolean(cursor)&&!sponsored.length&&!organic.length),
         heading,
         breadcrumbs,
-        ...(hasRestrictedContent ? {ageRequired:true} : {}),
         showImpressions: await publicImpressions(tenant.id),
         ...(niches ? { niches } : {}),
         ...(networks ? { networks } : {}),

@@ -6,7 +6,7 @@ const plain = (max: number) => z.string().trim().min(1).max(max).refine(value =>
 export const seoSlugSchema = z.string().min(1).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
 export const seoLinkIdSchema = z.string().min(1).max(100).regex(/^[a-zA-Z0-9-]+$/)
 export const seoTextSchema = z.object({ title: plain(120), description: plain(1000), explicit: z.boolean(), approved: z.boolean() }).strict()
-export const seoPreviewSchema = seoTextSchema.extend({ fingerprint: z.string().regex(/^[a-f0-9]{64}$/) }).strict()
+export const seoPreviewSchema = seoTextSchema.extend({ fingerprint: z.string().regex(/^[a-f0-9]{64}$/), fingerprintVersion: z.literal(2).optional() }).strict()
 export const seoCollectionSchema = seoTextSchema.extend({
   slug: seoSlugSchema,
   networkSlug: seoSlugSchema.nullable(),
@@ -27,13 +27,28 @@ export type SeoPreview = z.infer<typeof seoPreviewSchema>
 export type SeoCollection = z.infer<typeof seoCollectionSchema>
 export type SeoEditorial = z.infer<typeof seoEditorialSchema>
 
-export function linkFingerprint(link: Pick<LinkRecord, 'id' | 'tenantId' | 'name' | 'description' | 'canonicalUrl' | 'networkId' | 'nicheId' | 'updatedAt'>): string {
+type PreviewSource = Pick<LinkRecord, 'id' | 'tenantId' | 'name' | 'description' | 'canonicalUrl' | 'networkId' | 'nicheId' | 'updatedAt' | 'mediaVersion' | 'moderationRevision' | 'approvedName' | 'approvedDescription'>
+
+export function linkFingerprint(link: PreviewSource): string {
+  // Availability, visibility, discovery metadata and background jobs only suspend eligibility; they do not change editorial content.
+  return createHash('sha256').update(JSON.stringify([2, link.id, link.tenantId, link.name, link.description, link.canonicalUrl, link.networkId, link.nicheId, link.mediaVersion ?? 0, link.moderationRevision ?? '', link.approvedName ?? null, link.approvedDescription ?? null])).digest('hex')
+}
+
+function legacyLinkFingerprint(link: PreviewSource): string {
   return createHash('sha256').update(JSON.stringify([link.id, link.tenantId, link.name, link.description, link.canonicalUrl, link.networkId, link.nicheId, link.updatedAt.toISOString()])).digest('hex')
 }
 
-export function approvedPreview(state: SeoEditorial, link: LinkRecord): SeoPreview | null {
+export function previewStatus(state: SeoEditorial, link: LinkRecord): { status: 'missing' | 'unapproved' | 'stale' | 'approved'; reason: string } {
   const preview = state.links[link.id]
-  return preview?.approved && preview.fingerprint === linkFingerprint(link) ? preview : null
+  if (!preview) return { status: 'missing', reason: 'preview_missing' }
+  if (!preview.approved) return { status: 'unapproved', reason: 'approval_required' }
+  const current = preview.fingerprintVersion === 2 ? linkFingerprint(link) : legacyLinkFingerprint(link)
+  if (preview.fingerprint !== current) return { status: 'stale', reason: preview.fingerprintVersion === 2 ? 'content_or_review_changed' : 'legacy_revision_changed' }
+  return { status: 'approved', reason: preview.fingerprintVersion === 2 ? 'current_content_approved' : 'current_legacy_revision_approved' }
+}
+
+export function approvedPreview(state: SeoEditorial, link: LinkRecord): SeoPreview | null {
+  return previewStatus(state, link).status === 'approved' ? state.links[link.id]! : null
 }
 
 const networks: Record<string, readonly [string, string]> = {

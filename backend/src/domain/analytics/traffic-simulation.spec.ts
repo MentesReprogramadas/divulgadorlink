@@ -95,7 +95,10 @@ describe('simulação de tráfego', () => {
   })
 
   it('gera diversidade e cauda assimétrica em uma população', () => {
-    const volumes = Array.from({ length: 200 }, (_, i) => planTraffic({ ...link, id: `l${i}` }, config, 'test:').length)
+    // Preserve idade/maturidade sem materializar 75 dias para medir somente o volume.
+    const populationCreatedAt = new Date(Date.parse(config.until) - 86400000)
+    const populationConfig = { ...config, maturityDays: config.maturityDays * 86400000 / (Date.parse(config.until) - link.createdAt.getTime()) }
+    const volumes = Array.from({ length: 200 }, (_, i) => planTraffic({ ...link, createdAt: populationCreatedAt, id: `l${i}` }, populationConfig, 'test:').length)
     expect(new Set(volumes).size).toBeGreaterThan(150)
     expect(volumes.some(n => n >= 1500)).toBe(true)
     expect(volumes.some(n => n >= 700 && n <= 1200)).toBe(true)

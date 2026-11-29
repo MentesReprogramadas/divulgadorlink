@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { approvedPreview, facetCopy, linkFingerprint, seoEditorialSchema, seoCollectionSchema, seoTextSchema } from './seo-editorial'
 import type { LinkRecord } from '@/repositories/links-repository'
@@ -6,11 +7,24 @@ const link = { id:'one',tenantId:'t',name:'Título restrito',description:'Descri
 
 describe('editorial público SEO', () => {
   it('invalida prévia quando conteúdo, destino ou revisão do anúncio muda', () => {
-    const preview = {title:'Comunidade para adultos',description:'Apresentação pública revisada.',explicit:true,approved:true,fingerprint:linkFingerprint(link)}
+    const preview = {title:'Comunidade para adultos',description:'Apresentação pública revisada.',explicit:true,approved:true,fingerprintVersion:2 as const,fingerprint:linkFingerprint(link)}
     const state={version:1,facets:{},collections:[],links:{one:preview}}
     expect(approvedPreview(state,link)).toEqual(preview)
-    for(const changed of [{name:'Outra pessoa'},{canonicalUrl:'https://t.me/outro'},{updatedAt:new Date('2026-10-27')},{tenantId:'outro'}]) expect(approvedPreview(state,{...link,...changed})).toBeNull()
+    for(const changed of [{name:'Outra pessoa'},{description:'Outro conteúdo'},{canonicalUrl:'https://t.me/outro'},{networkId:'other-network'},{nicheId:'other-niche'},{mediaVersion:1},{moderationRevision:'review-2'},{approvedName:'Outra revisão'},{approvedDescription:'Outra revisão'},{tenantId:'outro'}]) expect(approvedPreview(state,{...link,...changed})).toBeNull()
     expect(approvedPreview({...state,links:{one:{...preview,approved:false}}},link)).toBeNull()
+  })
+  it('preserves v2 on operational updates without resurrecting stale legacy approvals', () => {
+    const preview = {title:'Comunidade',description:'Public editorial preview.',explicit:true,approved:true,fingerprintVersion:2 as const,fingerprint:linkFingerprint(link)}
+    const state={version:1,facets:{},collections:[],links:{one:preview}}
+    const operational={...link,updatedAt:new Date('2026-11-01'),discoveryVersion:2,ownerHidden:true}
+    expect(approvedPreview(state,operational)).toEqual(preview)
+    const fingerprint=createHash('sha256').update(JSON.stringify([link.id,link.tenantId,link.name,link.description,link.canonicalUrl,link.networkId,link.nicheId,link.updatedAt.toISOString()])).digest('hex')
+    const legacy={...state,links:{one:{title:preview.title,description:preview.description,explicit:true,approved:true,fingerprint}}}
+    expect(approvedPreview(legacy,link)).not.toBeNull()
+    expect(approvedPreview(legacy,operational)).toBeNull()
+    expect(approvedPreview({...state,links:{one:{...preview,fingerprint}}},link)).toBeNull()
+    expect(seoEditorialSchema.safeParse(state).success).toBe(true)
+    expect(seoEditorialSchema.safeParse({...state,links:{one:{...preview,fingerprintVersion:3}}}).success).toBe(false)
   })
   it('valida texto puro, chaves seguras e coleções com filtro real', () => {
     const text={title:'Ofertas',description:'Comunidades de ofertas.',explicit:false,approved:true}

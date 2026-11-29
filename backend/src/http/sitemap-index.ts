@@ -1,10 +1,13 @@
 import { readSeoInventory, facetEligible, linkProjection, publicCollections } from '@/http/catalog-seo-inventory'
 import type { SeoInventory } from '@/http/catalog-seo-inventory'
+import {profileSitemapEntries} from '@/repositories/profile-seo'
 
 export type SitemapEntry = { path: string; updatedAt: string }
 
 export async function indexableEntries(tenantId:string):Promise<SitemapEntry[]> {
-  return entriesFrom(await readSeoInventory(tenantId))
+  const inventory=entriesFrom(await readSeoInventory(tenantId)).slice(0,50000)
+  const profiles=await profileSitemapEntries(tenantId,50000-inventory.length)
+  return [...inventory,...profiles]
 }
 
 export function entriesFrom(inventory:SeoInventory):SitemapEntry[] {

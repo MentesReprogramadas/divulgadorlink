@@ -13,6 +13,7 @@ import { LinkDetail } from '@/features/catalog/components/link-detail'
 import styles from '@/features/catalog/components/ondas-catalog.module.css'
 import { LiquidLens } from '@/components/ui/liquid-lens'
 import { LinkAgeConfirmation } from '@/features/catalog/components/link-age-confirmation'
+import { PublicCollectionsSection } from '@/features/catalog/server/public-collections'
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
@@ -66,12 +67,15 @@ export default async function Page({
       {link.ageRequired ? <LinkAgeConfirmation /> : <p>Você informou que não tem 18 anos. <a href="/">Voltar ao catálogo</a>.</p>}
     </main>
   }
+  const collections = link.network?.slug || link.niche?.slug
+    ? await PublicCollectionsSection({networkSlug:link.network?.slug,nicheSlug:link.niche?.slug}) : null
   return (
     <main className={styles.publicPage}>
         {structuredData}
         <LinkDetail id={id} link={link} href={href} sharePath={link.seo?.canonical ?? '/link/' + encodeURIComponent(id)} />
         <Impression linkId={id} surfaceToken={token} />
         <Suspense fallback={<RelatedSkeleton />}><RelatedLinksSection linkId={id} requiresAge={link.requiresAge === true || link.niche?.requiresAge === true || link.network?.requiresAge === true} /></Suspense>
+        {collections}
     </main>
   )
 }

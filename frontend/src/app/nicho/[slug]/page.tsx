@@ -6,6 +6,7 @@ import { FacetCatalog, type FacetCatalogBody } from '@/components/domain/facet-c
 import { RetryState } from '@/components/feedback/retry-state'
 import { metadataFromSeo } from '@/domain/crawler-policy'
 import { loadCatalog, oneSlug } from '@/lib/catalog-page'
+import { PublicCollectionsSection } from '@/features/catalog/server/public-collections'
 
 export const dynamic = 'force-dynamic'
 
@@ -64,6 +65,7 @@ export default async function Page({
       </main>
     )
   }
+  const collections = !network && !Object.keys(query).length ? await PublicCollectionsSection({nicheSlug:slug}) : null
   return (
     <FacetCatalog
       pageClass="niche-page"
@@ -77,6 +79,8 @@ export default async function Page({
       active={network}
       facets={body.networks ?? []}
       body={body}
-    />
+    >
+      {collections}
+    </FacetCatalog>
   )
 }

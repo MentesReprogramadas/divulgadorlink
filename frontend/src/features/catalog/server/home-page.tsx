@@ -14,6 +14,8 @@ import { HomeHeroCopy } from '@/features/catalog/components/home-hero-copy'
 import { HomeTopics, HomeNetworkLinks, HomeNetworkSelect } from '@/features/catalog/components/home-navigation'
 import { HomeCollections } from '@/features/catalog/components/home-collections'
 import { catalogQueryRecord } from '@/domain/catalog-navigation'
+import { CatalogDirectory } from '@/features/catalog/components/catalog-directory'
+import heroStyles from '@/features/catalog/components/home-hero-copy.module.css'
 
 
 type Facet = { name?: string; slug?: string } | null
@@ -74,7 +76,7 @@ export async function HomeContent({ searchParams }: { searchParams: Promise<Reco
         }}
       /> : null}
       <main className={styles.publicPage}>
-          <section className={styles.hero} aria-labelledby="home-title">
+          <section className={heroStyles.intro} aria-labelledby="home-title">
             <HomeHeroCopy />
             <HomeSearch discoveryQuery={discoveryQueryRecord(query).toString()}/>
             <HomeNetworkLinks networks={home.networks} discoveryQuery={discoveryQueryRecord(query).toString()} />
@@ -85,6 +87,7 @@ export async function HomeContent({ searchParams }: { searchParams: Promise<Reco
             <HomeDiscoveryPanel filters={filters} />
           </HomeCatalog>
           <HomeCollections links={[...home.sponsored, ...home.organic]} discoveryQuery={discoveryQueryRecord(query).toString()} />
+          <CatalogDirectory networks={home.networks} niches={home.niches} />
       </main>
     </>
   )

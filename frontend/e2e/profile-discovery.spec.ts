@@ -4,6 +4,30 @@ import { roadmapLogin, roadmapApi, roadmapOrigin, roadmapProfile, roadmapFixture
 import { sql } from './db'
 import { capturePage } from './capture-page'
 test.beforeEach(()=>sql(`DELETE FROM profiles WHERE "tenantId"='${roadmapFixture().tenantId}'`))
+
+test('SEO perfil opt-in tem nome público, canonical central e sitemap; busca e opt-out ficam noindex',async({page,browser})=>{
+ await roadmapLogin(page);await roadmapProfile(page,'seo-ana')
+ const context=await browser.newContext({locale:'pt-BR'}),visitor=await context.newPage()
+ try{
+  await visitor.goto(roadmapOrigin+'/p/seo-ana')
+  await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute('content','noindex, follow')
+  expect((await roadmapApi(page,'/me/profile/discovery','PATCH',{enabled:true,nicheId:null,expectedVersion:0})).status).toBe(200)
+  const response=await visitor.reload()
+  await expect(visitor.getByRole('heading',{name:'Projetos da Ana'})).toBeVisible()
+  await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute('content','index, follow')
+  await expect(visitor.locator('link[rel="canonical"]')).toHaveAttribute('href','https://checklist.localhost/p/seo-ana')
+  expect(await response!.text()).toContain('Projetos da Ana')
+  const sitemap=await context.request.get(roadmapOrigin+'/sitemap.xml')
+  expect(await sitemap.text()).toContain('https://checklist.localhost/p/seo-ana')
+  await visitor.goto(roadmapOrigin+'/p/seo-ana?q=Projeto')
+  await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute('content','noindex, follow')
+  await expect(visitor.locator('link[rel="canonical"]')).toHaveAttribute('href','https://checklist.localhost/p/seo-ana')
+  expect((await roadmapApi(page,'/me/profile/discovery','PATCH',{enabled:false,nicheId:null,expectedVersion:1})).status).toBe(200)
+  await visitor.goto(roadmapOrigin+'/p/seo-ana')
+  await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute('content','noindex, follow')
+  expect(await (await context.request.get(roadmapOrigin+'/sitemap.xml')).text()).not.toContain('/p/seo-ana')
+ }finally{await context.close()}
+})
 test('F24-E01/T01/T04 publica, habilita descoberta, segue, remove e deixa de seguir',async({page,browser},info)=>{
  await roadmapLogin(page);await roadmapProfile(page,'descobrir-ana');await page.goto(roadmapOrigin+'/painel/perfil/descoberta')
  const settings=page.getByRole('region',{name:'Descoberta da página'});await settings.getByRole('checkbox',{name:'Mostrar na descoberta de páginas'}).check();await settings.getByRole('button',{name:'Salvar descoberta'}).click();await expect(settings.getByRole('status')).toContainText('Descoberta atualizada.')

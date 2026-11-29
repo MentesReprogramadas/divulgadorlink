@@ -1,3 +1,4 @@
+import {profileMetadata} from '@/features/profiles/profile-seo'
 import {browserPageLocale} from '@/domain/public-page-locale'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
@@ -17,8 +18,8 @@ export const dynamic = 'force-dynamic'
 export async function generateMetadata({ params,searchParams }: { params: Promise<{ slug: string }>;searchParams:Promise<Record<string,string|string[]|undefined>> }): Promise<Metadata> {
   const { slug } = await params,values=await searchParams,locale=typeof values.locale==='string'&&['pt-BR','en','es'].includes(values.locale)?values.locale as import('@/features/profiles/profile-contract').ProfileLocale:undefined,content = await loadPublicProfile(slug,locale)
   if (!content) notFound()
-  const requestHeaders=await headers(),personal=requestHeaders.get('x-profile-hostname'),base=personal?'https://'+personal+'/':'https://'+tenantHost(requestHeaders.get('host')??'localhost')+'/p/'+encodeURIComponent(slug)
-  return { title: content.restricted ? 'Conteúdo para maiores de 18 anos' : content.name + ' | Tem Link Aqui', description: content.restricted ? undefined : content.bio, robots: { index: false, follow: !content.restricted }, alternates: { canonical:base+(content.restricted||!content.locale||content.locale===content.fallbackLocale?'':'?locale='+content.locale),...(!content.restricted&&content.availableLocales?{languages:Object.fromEntries(content.availableLocales.map(language=>[language,base+(language===content.fallbackLocale?'':'?locale='+language)]))}:{}) } }
+  const requestHeaders=await headers()
+  return profileMetadata(content,requestHeaders.get('x-profile-tenant-host')??tenantHost(requestHeaders.get('host')??'localhost'),values,slug)
 }
 async function invalidSearch(slug:string,message:string){
   const original=await loadPublicProfile(slug);if(!original)notFound()

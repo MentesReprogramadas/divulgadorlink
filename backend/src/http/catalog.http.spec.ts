@@ -146,14 +146,14 @@ describe('contratos HTTP da vitrine', () => {
     expect(missing.json()).toMatchObject({ code: 'not_found' })
   })
 
-  it('rede mista oferece maioridade sem expor links restritos e inclui ambos após aceite', async () => {
+  it('rede mista permite navegar no catálogo público sem exigir idade e protege os links restritos', async () => {
     setCatalogLinksForTest([
       { id: 'livre-rede', name: 'Grupo livre', description: 'conversas', relevance: 1, requiresAge: false, nicheSlug: 'jogos', networkSlug: 'telegram', homeActivatedAt: null, nicheActivatedAt: null, languageTag: 'en' },
       { id: 'restrito-rede', name: 'Material restrito', description: 'privado antes do aceite', relevance: 1, requiresAge: true, nicheSlug: 'apostas', networkSlug: 'telegram', homeActivatedAt: null, nicheActivatedAt: null, languageTag: 'pt' },
     ])
     const get = (cookie?: string, query = '') => app.inject({ method: 'GET', url: '/api/v1/networks/telegram' + query, headers: { host: HOST, ...(cookie ? { cookie } : {}) } })
     const unknown = await get()
-    expect(unknown.json().ageRequired).toBe(true)
+    expect(unknown.json().ageRequired).not.toBe(true)
     expect(unknown.json().organic.map((row: {id:string}) => row.id)).toEqual(['livre-rede'])
     expect(unknown.body).not.toMatch(/restrito-rede|Material restrito|privado antes/)
     const accepted = await get('age=yes')
@@ -700,7 +700,7 @@ describe('contratos HTTP da vitrine', () => {
       headers: { host: HOST, authorization: `Bearer ${token('bia')}` },
     })
     expect(bola.statusCode).toBe(404)
-    expect(JSON.stringify(bola.json())).not.toMatch(/790|gw-secreto/)
+    expect(bola.json()).toEqual({code:'not_found',message:'Recurso não encontrado.',request_id:expect.any(String)})
   })
 
   it('método inválido e rajada de impressão continuam no contrato de erro', async () => {

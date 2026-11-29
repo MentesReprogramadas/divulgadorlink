@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { approvedPreview, facetCopy, facetExplicit, linkFingerprint, seoCollectionSchema, seoFacetsSchema, seoLinkIdSchema, seoTextSchema } from '@/domain/catalog/seo-editorial'
+import { approvedPreview, facetCopy, facetExplicit, linkFingerprint, previewStatus, seoCollectionSchema, seoFacetsSchema, seoLinkIdSchema, seoTextSchema } from '@/domain/catalog/seo-editorial'
 import { buildError } from '@/http/errors'
 import { verifyJWT } from '@/http/middlewares/verify-jwt'
 import { publicLinkView } from '@/http/public-link-view'
@@ -68,13 +68,13 @@ export async function registerCatalogSeoRoutes(app: FastifyInstance) {
   app.get('/admin/catalog-seo/links/:id', { onRequest: [verifyJWT] }, (request, reply) => run(request, reply, async tenantId => {
     const { id } = idInput.parse(request.params), { link, requiresAge } = await currentLink(tenantId, id), state = await readCatalogSeo(tenantId)
     const stored = state.links[id]
-    return { version: state.version, preview: stored ? { ...stored, approved: approvedPreview(state, link) !== null } : null, name: link.name, description: link.description, requiresAge }
+    return { version: state.version, preview: stored ? { ...stored, approved: approvedPreview(state, link) !== null } : null, previewStatus: previewStatus(state, link), name: link.name, description: link.description, requiresAge }
   }))
   app.put('/admin/catalog-seo/links/:id', { onRequest: [verifyJWT] }, (request, reply) => run(request, reply, async tenantId => {
     const { id } = idInput.parse(request.params), input = previewInput.parse(request.body), { link, requiresAge, explicit } = await currentLink(tenantId, id)
     if (input.explicit && !requiresAge || explicit && !input.explicit) return reply.code(400).send({ message: 'A prévia precisa corresponder à classificação de conteúdo e à restrição de idade do anúncio.' })
     const state = await readCatalogSeo(tenantId)
     const { expectedVersion, ...text } = input
-    return writeCatalogSeo(tenantId, expectedVersion, { ...state, links: { ...state.links, [id]: { ...text, fingerprint: linkFingerprint(link) } } }, request.user.sub, request.id)
+    return writeCatalogSeo(tenantId, expectedVersion, { ...state, links: { ...state.links, [id]: { ...text, fingerprintVersion: 2, fingerprint: linkFingerprint(link) } } }, request.user.sub, request.id)
   }))
 }

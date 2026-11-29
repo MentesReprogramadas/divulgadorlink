@@ -62,9 +62,10 @@ export function LinkDetail({ id, link, href, sharePath }: LinkDetailProps) {
         {link.niche?.name ? (
           <>
             <span aria-hidden="true">/</span>
-            <span>{link.niche.name}</span>
+            {link.niche.slug ? <Link href={`/nicho/${encodeURIComponent(link.niche.slug)}`}>{link.niche.name}</Link> : <span>{link.niche.name}</span>}
           </>
         ) : null}
+        {link.network?.slug && link.network.name ? <><span aria-hidden="true">/</span><Link href={`/rede/${encodeURIComponent(link.network.slug)}`}>{link.network.name}</Link></> : null}
       </nav>
       <section
         className={styles.detailHero}

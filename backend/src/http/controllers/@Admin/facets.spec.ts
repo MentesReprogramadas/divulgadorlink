@@ -66,11 +66,11 @@ describe('admin grava o resumo da faceta', () => {
     const adult=repo.addLink({id:'adult',tenantId:TENANT,status:'PUBLISHED',nicheId:'niche-apostas',name:'Conteúdo restrito',description:'Texto restrito'})
     expect((await read()).json().niches.find((row:{id:string})=>row.id==='niche-apostas').indexable).toBe(false)
     const state=await readCatalogSeo(TENANT)
-    await writeCatalogSeo(TENANT,0,{...state,links:{[adult.id]:{title:'Comunidade adulta',description:'Apresentação pública.',explicit:false,approved:true,fingerprint:linkFingerprint(adult)}}},'ana','test-preview')
+    await writeCatalogSeo(TENANT,0,{...state,links:{[adult.id]:{title:'Comunidade adulta',description:'Apresentação pública.',explicit:false,approved:true,fingerprintVersion:2,fingerprint:linkFingerprint(adult)}}},'ana','test-preview')
     listed=(await read()).json()
     expect(listed.niches.find((row:{id:string})=>row.id==='niche-apostas').indexable).toBe(true)
     expect(listed.niches.find((row:{id:string})=>row.id==='niche-jogos').indexable).toBe(false)
-    repo.links.find(row=>row.id===adult.id)!.updatedAt=new Date('2026-11-01')
+    repo.links.find(row=>row.id===adult.id)!.mediaVersion=1
     expect((await read()).json().niches.find((row:{id:string})=>row.id==='niche-apostas').indexable).toBe(false)
   })
   it('bloqueia edição por admin banido ou papel que não corresponde ao cadastro',async()=>{

@@ -108,6 +108,8 @@ export type LinkRecord = {
   languageTag?:string|null
   modality?:string|null
   discoveryVersion?:number
+  mediaVersion?: number
+  moderationRevision?: string
   id: string
   tenantId: string
   ownerId: string | null
@@ -565,7 +567,7 @@ export class PrismaLinksRepository implements LinksRepository {
   }
 
   async findLinkById(id: string): Promise<LinkRecord | null> {
-    const row = await this.client.link.findUnique({ where: { id } })
+    const row = await this.client.link.findUnique({ where: { id }, include: seoReviewInclude })
     return row ? toLinkRecord(row) : null
   }
 
@@ -721,6 +723,7 @@ export class PrismaLinksRepository implements LinksRepository {
 
   async listSeoLinks(tenantId: string): Promise<LinkRecord[]> {
     const rows = await this.client.link.findMany({
+      include: seoReviewInclude,
       where: {
         tenantId, ownerHidden: false, status: 'PUBLISHED',
         niche: { tenantId, isPublicFacet: true },
@@ -987,7 +990,9 @@ function groupFacetCounts(rows: Array<{ nicheId: string; networkId: string }>): 
   }
 }
 
-function toLinkRecord(row: PrismaLink): LinkRecord {
+const seoReviewInclude = { moderationCases: { select: { id: true, updatedAt: true, closedAt: true }, orderBy: { id: 'asc' as const } } } as const
+
+function toLinkRecord(row: PrismaLink & { moderationCases?: Array<{ id: string; updatedAt: Date; closedAt: Date | null }> }): LinkRecord {
   return {
     id: row.id,
     tenantId: row.tenantId,
@@ -999,6 +1004,8 @@ function toLinkRecord(row: PrismaLink): LinkRecord {
     languageTag: row.languageTag,
     modality: row.modality,
     discoveryVersion: row.discoveryVersion,
+    mediaVersion: row.mediaVersion,
+    moderationRevision: row.moderationCases ? JSON.stringify(row.moderationCases.map(review => [review.id, review.updatedAt.toISOString(), review.closedAt?.toISOString() ?? null])) : undefined,
     networkId: row.networkId,
     nicheId: row.nicheId,
     otherNote: row.otherNote,

@@ -16,6 +16,7 @@ function run(command: string, args: string[], cwd = backend): void {
     env: { ...process.env, DATABASE_URL: databaseUrl, NODE_ENV: 'dev' },
     stdio: 'inherit',
     shell: true,
+    windowsHide: true,
   })
   if (result.status !== 0) throw new Error(`${command} ${args.join(' ')} falhou`)
 }
@@ -73,6 +74,7 @@ export default async function globalSetup(): Promise<void> {
     const child = spawn(process.execPath, ['e2e/serve.mjs'], {
       cwd: frontend,
       detached: true,
+      windowsHide: true,
       stdio: ['ignore', log, log],
       shell: false,
     })

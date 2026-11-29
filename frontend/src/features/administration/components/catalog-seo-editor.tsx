@@ -105,7 +105,8 @@ export function CatalogSeoEditor() {
   </div>
 }
 
-type LinkPreviewResponse = { version:number;preview:SeoPreview|null;name:string;description:string;requiresAge:boolean;message?:string }
+type LinkPreviewResponse = { version:number;preview:SeoPreview|null;previewStatus?:{status:'missing'|'unapproved'|'stale'|'approved';reason:string};name:string;description:string;requiresAge:boolean;message?:string }
+const previewStatusCopy={missing:'Esta publicação ainda não tem uma prévia pública.',unapproved:'A prévia ainda não foi aprovada.',stale:'O anúncio mudou. Revise a prévia antes de aprovar novamente.',approved:'Prévia aprovada para a revisão atual do anúncio.'}
 
 export function LinkSeoEditor({linkId}:{linkId:string}) {
   const [state,setState]=useState<LinkPreviewResponse|null>(null)
@@ -131,7 +132,7 @@ export function LinkSeoEditor({linkId}:{linkId:string}) {
     try{
       const result=await api<SeoEditorial&{message?:string}>(endpoint,{method:'PUT',body:JSON.stringify({expectedVersion:state.version,title:draft.title,description:draft.description,explicit:draft.explicit,approved:draft.approved})})
       if(result.status!==200){setError(result.body.message??'Não foi possível salvar a prévia. Seu texto foi mantido.');return}
-      setState({...state,version:result.body.version});setNotice('Prévia salva. Mudanças no anúncio exigem nova revisão antes da indexação.')
+      setState({...state,version:result.body.version,previewStatus:{status:draft.approved?'approved':'unapproved',reason:draft.approved?'Prévia aprovada para a revisão atual do anúncio.':'A prévia ainda não foi aprovada.'}});setNotice('Prévia salva. Mudanças no conteúdo, na mídia ou na moderação exigem nova revisão antes da indexação.')
     }catch{setError('Não foi possível salvar a prévia. Seu texto foi mantido.')}
     finally{setSaving(false)}
   }
@@ -140,6 +141,7 @@ export function LinkSeoEditor({linkId}:{linkId:string}) {
     <p className={styles.copy}>Revise somente o texto que pode aparecer publicamente, inclusive antes da confirmação de idade. Imagens e convites restritos ficam protegidos.</p>
     {loading?<p role="status">Carregando prévia…</p>:state?<form className={styles.form} onSubmit={event=>{event.preventDefault();void save()}}>
       <p>Anúncio: {state.name}</p>
+      {state.previewStatus?<p className={styles.copy}>{previewStatusCopy[state.previewStatus.status]}</p>:null}
       <TextFields value={draft} onChange={setDraft} titleLabel="Título da prévia" descriptionLabel="Resumo da prévia" />
       <div className={styles.actions}><Button type="submit" loading={saving}>Salvar prévia</Button></div>
     </form>:null}
