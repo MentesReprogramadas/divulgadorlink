@@ -16,7 +16,7 @@ export function homeStructuredData(
     })
     graph.push({
       '@type': 'Organization', '@id': `${origin}/#organization`, name: identity.name,
-      url: `${origin}/`, logo: `${origin}/brand/confluencia/simbolo-escuro.svg`,
+      url: `${origin}/`, logo: `${origin}/brand/confluencia/simbolo-claro.svg`,
       sameAs: identity.profiles.map(profile => profile.url),
     })
   }
