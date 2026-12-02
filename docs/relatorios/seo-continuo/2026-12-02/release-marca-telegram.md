@@ -13,7 +13,7 @@ Publicação autorizada pelo usuário em 02/12/2026, junto com o lote Telegram a
 
 ## Verificação local
 
-- Frontend: lint, tipos, build e 1.108 testes unitários aprovados. Nenhuma dependência ou lockfile alterado.
+- Frontend: lint, tipos, build e 1.108 testes unitários aprovados. O lote inicial não alterou dependências; a correção de segurança necessária para publicar está descrita abaixo.
 - Testes de navegador: suíte SEO desktop/mobile inclui caso HTTP real da home canônica com Host do domínio principal e contraprova de outro tenant. Conferência de título, `og:site_name`, JSON-LD, links oficiais e ausência de texto restrito; também navegação Telegram, teclado, head para robôs, sitemap, idade, paginação e autorização administrativa.
 - Suíte SEO: 24/24 testes aprovados em desktop/mobile, sem falhas ou skips. Os detalhes de CI, implantação e inspeção visual em produção serão registrados na evidência local de publicação.
 - Atualização incremental Graphify local: 17 arquivos reprocessados, 1.833 reutilizados, 9.268 nós/33.590 relações; sem LLM/API externa ou clustering. CSS e capturas não são comprovados pelo grafo.
@@ -28,3 +28,9 @@ Reversão do lote: reverter o commit desta publicação e executar novamente a p
 Dados estruturados e publicação não garantem primeira posição ou reconhecimento imediato da marca. O Google precisa rastrear e processar os sinais; avaliar resultados com dados posteriores à publicação.
 
 Fontes consultadas: [nomes de site](https://developers.google.com/search/docs/appearance/site-names), [Organization e sameAs](https://developers.google.com/search/docs/appearance/structured-data/organization).
+
+## Correção do bloqueio de segurança da publicação
+
+O CI bloqueou o lote nos audits obrigatórios: cross-spawn e ws receberam avisos críticos/altos. Atualizados somente os lockfiles, dentro das faixas já permitidas: cross-spawn 7.0.6 → 7.1.2 no backend/frontend e ws 8.22.0 → 8.23.1 no frontend. Sem alterações de manifestos, framework ou regras de produto. O audit de ambos passou no limiar high; permanecem avisos moderados preexistentes (incluindo Next e instrumentação), que não são considerados resolvidos por este lote.
+
+Referências: [cross-spawn GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [ws GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr). Não foi usado audit fix --force nem desativada a verificação.
