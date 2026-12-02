@@ -11,7 +11,7 @@ const host = 'seo-professional.localhost'
 const origin = runtime.web(host)
 const canonical = `https://${host}`
 const updatedAt = '2026-10-20T00:00:00.000Z'
-const adultCollection = 'telegram-adulto-revisado'
+const adultCollection = 'telegram-adulto-18'
 const bettingCollection = 'telegram-apostas-revisado'
 const offersCollection = 'ofertas-whatsapp-revisadas'
 const telegramOffersCollection = 'ofertas-telegram'
@@ -135,6 +135,29 @@ test.beforeEach(async ({ context }) => {
   await context.addCookies([{ name: 'tla_consent', value: 'denied', domain: host, path: '/' }])
 })
 
+test('home conecta a marca aos perfis oficiais somente no domínio principal', async ({ page }) => {
+  sql(`UPDATE tenants SET host='temlinkaqui.com' WHERE id=${quote(tenant)}`)
+  try {
+    const response = await page.request.get(runtime.web('127.0.0.1') + '/', {headers:{Host:'temlinkaqui.com','User-Agent':'Googlebot'}})
+    expect(response.status()).toBe(200)
+    const html = await response.text()
+    const head = /<head(?:\s[^>]*)?>([\s\S]*?)<\/head>/i.exec(html)?.[1] ?? ''
+    expect(head).toContain('<title>Tem Link Aqui | Grupos, canais e links por categoria</title>')
+    expect(head).toContain('property="og:site_name" content="Tem Link Aqui"')
+    expect(html).toContain('Sobre o Tem Link Aqui')
+    expect(html).toContain('https://www.instagram.com/temlinkaquii/')
+    expect(html).toContain('https://www.facebook.com/profile.php?id=61595382535740')
+    expect(html).toContain('"@type":"Organization"')
+    expect(html).toContain('https://temlinkaqui.com/#organization')
+    expect(html).not.toContain(secretDescription)
+  } finally {
+    sql(`UPDATE tenants SET host=${quote(host)} WHERE id=${quote(tenant)}`)
+  }
+  const other = await page.request.get(origin + '/')
+  expect(other.status()).toBe(200)
+  expect(await other.text()).not.toContain('Sobre o Tem Link Aqui')
+})
+
 test('Telegram conecta seleções úteis por interesse sem expor conteúdo restrito', async ({ page }, info) => {
   const response = await page.goto(origin + '/rede/telegram')
   expect(response?.status()).toBe(200)
@@ -146,7 +169,8 @@ test('Telegram conecta seleções úteis por interesse sem expor conteúdo restr
   // A mixed network shows only its public catalog until a restricted surface is selected.
   await expect(page.getByRole('heading',{name:'Como encontrar e entrar em grupos do Telegram'})).toBeVisible()
   await expect(ageDialog).toHaveCount(0)
-  const section = page.getByRole('region', {name:'Grupos do Telegram por interesse'})
+  const section = page.getByRole('navigation', {name:'Seleções do Telegram por assunto'})
+  expect(await section.evaluate(element => Boolean(element.compareDocumentPosition(document.querySelector('.rede-list')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true)
   await expect(section.getByRole('link')).toHaveText([editorial.collections[1].title + ' · +18', editorial.collections[2].title, editorial.collections[0].title])
   await expect(section.getByRole('link', {name:/WhatsApp/})).toHaveCount(0)
   await stableScreenshot(page, info.outputPath('telegram-discovery.png'))
@@ -160,6 +184,7 @@ test('Telegram conecta seleções úteis por interesse sem expor conteúdo restr
   await page.goto(origin + '/rede/telegram?nicho=compras-ofertas-cupons')
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','noindex, follow')
   await expect(page.getByRole('heading', {name:'Como encontrar e entrar em grupos do Telegram'})).toHaveCount(0)
+  await expect(page.getByRole('navigation', {name:'Seleções do Telegram por assunto'})).toHaveCount(0)
 })
 
 test('ofertas do Telegram entrega canal real e orientação útil no HTML público', async ({ page }, info) => {
@@ -246,6 +271,8 @@ test('prévia adulta é indexável sem expor texto, mídia, convite ou payload r
   expect(response?.status()).toBe(200)
   const html = await response!.text()
   for (const secret of [secretName, secretDescription, 'seo-private-invite-', 'SEO_RESTRICTED_MEDIA_SENTINEL', 'seo-adult-image']) expect(html).not.toContain(secret)
+  expect(html).toContain('Como escolher grupos e canais adultos no Telegram +18')
+  expect(html).toContain('href="/nicho/adulto"')
   await expect(page.locator('meta[name="rating"]')).toHaveAttribute('content', 'adult')
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'index, follow')
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical + '/descobrir/' + adultCollection)

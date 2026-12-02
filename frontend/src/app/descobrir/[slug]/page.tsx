@@ -6,6 +6,7 @@ import { catalogQueryRecord } from '@/domain/catalog-navigation'
 import { metadataFromSeo } from '@/domain/crawler-policy'
 import { loadCatalog } from '@/lib/catalog-page'
 import { TelegramOffersGuide } from '@/features/catalog/components/telegram-offers-guide'
+import { TelegramAdultGuide } from '@/features/catalog/components/telegram-adult-guide'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,6 +33,7 @@ export default async function Page(props: Props) {
   if (result.status === 400) return <main><InvalidDiscovery href={`/descobrir/${encodeURIComponent(slug)}`} /></main>
   const body = result.body as CollectionBody
   return <FacetCatalog pageClass="niche-page" descriptionClass="niche-description" listPrefix="collection" mark="niche" route="collection" slug={slug} facetLabel="Categorias" facetKind="niche" active={null} facets={[]} body={body}>
+    {slug === 'telegram-adulto-18' && firstPage && body.seo.robots.startsWith('index') && body.seo.rating === 'adult' ? <TelegramAdultGuide /> : null}
     {slug === 'ofertas-telegram' && firstPage && body.seo.robots.startsWith('index') ? <TelegramOffersGuide /> : null}
   </FacetCatalog>
 }

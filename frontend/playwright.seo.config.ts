@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test'
+import './e2e/localhost-dns.cjs'
 import { acquireRunLease } from './e2e/run-lease.cjs'
 
 // The existing runner shares build, fixture state and logs even with isolated ports.

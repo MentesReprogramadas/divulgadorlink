@@ -7,6 +7,17 @@ vi.mock('@/lib/catalog-page',()=>({loadCatalog:vi.fn()}))
 afterEach(()=>{cleanup();vi.clearAllMocks()})
 
 describe('coleções editoriais renderizadas no servidor',()=>{
+  it('oferece navegação HTML compacta só com as coleções da rede disponíveis',async()=>{
+    vi.mocked(loadCatalog).mockResolvedValue({status:200,body:{collections:[
+      {slug:'adulto',title:'Telegram adulto',description:'Prévia pública aprovada.',explicit:true,networkSlug:'telegram',nicheSlug:'adulto'},
+      {slug:'whatsapp',title:'WhatsApp',description:'Outra rede.',explicit:false,networkSlug:'whatsapp'},
+    ]}})
+    render(await PublicCollectionsSection({networkSlug:'telegram',presentation:'navigation'}))
+    const navigation=screen.getByRole('navigation',{name:'Seleções do Telegram por assunto'})
+    expect(navigation.querySelectorAll('a')).toHaveLength(1)
+    expect(screen.getByRole('link',{name:'Telegram adulto · +18'}).getAttribute('href')).toBe('/descobrir/adulto')
+    expect(screen.queryByText('Prévia pública aprovada.')).toBeNull()
+  })
   it('filtra pela rede e prioriza adulto, apostas e ofertas sem duplicar +18',async()=>{
     const item={description:'Apresentação pública.',explicit:false,networkSlug:'telegram'}
     vi.mocked(loadCatalog).mockResolvedValue({status:200,body:{collections:[

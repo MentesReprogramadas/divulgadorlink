@@ -16,6 +16,8 @@ import { HomeCollections } from '@/features/catalog/components/home-collections'
 import { catalogQueryRecord } from '@/domain/catalog-navigation'
 import { CatalogDirectory } from '@/features/catalog/components/catalog-directory'
 import heroStyles from '@/features/catalog/components/home-hero-copy.module.css'
+import { siteIdentityForOrigin } from '@/domain/site-identity'
+import { HomeBrand } from '@/features/catalog/components/home-brand'
 
 
 type Facet = { name?: string; slug?: string } | null
@@ -52,6 +54,14 @@ export async function generateHomeMetadata({searchParams}:{searchParams:Promise<
   const home = await loadHome(catalogQueryRecord(query).toString())
   if (!home) return { robots: { index: false, follow: true } }
   const metadata=metadataFromSeo(home.seo)
+  const identity = siteIdentityForOrigin(new URL(home.seo.canonical).origin)
+  if (identity) {
+    metadata.openGraph = { ...home.seo.openGraph, siteName: identity.name }
+    if (!catalogQueryRecord(query).size) {
+      metadata.title = identity.homeTitle
+      metadata.openGraph.title = identity.homeTitle
+    }
+  }
   if(discoveryQueryRecord(query).size)metadata.robots={index:false,follow:true}
   return metadata
 }
@@ -88,6 +98,7 @@ export async function HomeContent({ searchParams }: { searchParams: Promise<Reco
           </HomeCatalog>
           <HomeCollections links={[...home.sponsored, ...home.organic]} discoveryQuery={discoveryQueryRecord(query).toString()} />
           <CatalogDirectory networks={home.networks} niches={home.niches} />
+          {siteIdentityForOrigin(new URL(home.seo.canonical).origin) ? <HomeBrand /> : null}
       </main>
     </>
   )

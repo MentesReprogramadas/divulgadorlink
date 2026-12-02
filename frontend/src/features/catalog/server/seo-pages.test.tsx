@@ -9,6 +9,17 @@ vi.mock('next/navigation', () => ({notFound:()=>{throw Error('not-found')}}))
 const seo = {title:'Comunidades por interesse',description:'Descrição pública',canonical:'https://temlinkaqui.com/?cursor=two',robots:'index,follow'}
 
 describe('metadata das páginas navegáveis', () => {
+  it('declara a marca na home canônica sem substituir o título de outro tenant', async () => {
+    vi.mocked(loadCatalog).mockResolvedValue({status:200,body:{seo:{...seo,canonical:'https://temlinkaqui.com/'}}})
+    const branded = await generateHomeMetadata({searchParams:Promise.resolve({})})
+    expect(branded.title).toBe('Tem Link Aqui | Grupos, canais e links por categoria')
+    expect(branded.openGraph).toMatchObject({siteName:'Tem Link Aqui',title:branded.title})
+    expect(branded.alternates).toEqual({canonical:'https://temlinkaqui.com/'})
+    vi.mocked(loadCatalog).mockResolvedValue({status:200,body:{seo:{...seo,canonical:'https://outro.example/'}}})
+    const other = await generateHomeMetadata({searchParams:Promise.resolve({})})
+    expect(other.title).toBe(seo.title)
+    expect(other.openGraph).toBeUndefined()
+  })
   it('carrega a própria página da home para metadata e mantém canonical da sequência', async () => {
     vi.mocked(loadCatalog).mockResolvedValue({status:200,body:{seo}})
     const metadata = await generateHomeMetadata({searchParams:Promise.resolve({cursor:'two'})})

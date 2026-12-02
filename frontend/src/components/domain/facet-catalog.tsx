@@ -135,6 +135,7 @@ export function FacetCatalog({
   active,
   facets,
   body,
+  introduction,
   children,
 }: {
   pageClass: string
@@ -148,6 +149,7 @@ export function FacetCatalog({
   active: string | null
   facets: FacetItem[]
   body: FacetCatalogBody
+  introduction?: ReactNode
   children?: ReactNode
 }) {
   const [filtering,setFiltering]=useState(false)
@@ -181,6 +183,7 @@ export function FacetCatalog({
       {body.breadcrumbs ? <CatalogBreadcrumbs items={body.breadcrumbs} /> : null}
       <h1 className="entry-title page-mark"><TitleMark kind={mark} slug={slug} />{body.heading}</h1>
       {description ? <p className={descriptionClass}>{description}</p> : null}
+      {introduction}
       {route !== 'collection' ? <FacetFilters
         label={facetLabel}
         kind={facetKind}

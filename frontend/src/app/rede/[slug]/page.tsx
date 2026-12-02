@@ -68,7 +68,7 @@ export default async function Page({
     )
   }
   const showTopics = !niche && !Object.keys(query).length
-  const topics = showTopics ? await PublicCollectionsSection({networkSlug:slug}) : null
+  const topics = showTopics ? await PublicCollectionsSection({networkSlug:slug, presentation:slug === 'telegram' ? 'navigation' : 'details'}) : null
   const betting = showTopics && slug === 'telegram'
     ? await PublicCollectionsSection({networkSlug:'site',nicheSlug:'apostas',heading:'Sites de apostas no catálogo'}) : null
   return (
@@ -84,8 +84,9 @@ export default async function Page({
       active={niche}
       facets={body.niches ?? []}
       body={body}
+      introduction={slug === 'telegram' ? topics : null}
     >
-      {topics}
+      {slug !== 'telegram' ? topics : null}
       {betting}
       {showTopics && slug === 'telegram' ? <TelegramGuide /> : null}
       {showTopics && slug === 'whatsapp' ? <WhatsAppGuide /> : null}
