@@ -34,3 +34,10 @@ Fontes consultadas: [nomes de site](https://developers.google.com/search/docs/ap
 O CI bloqueou o lote nos audits obrigatórios: cross-spawn e ws receberam avisos críticos/altos. Atualizados somente os lockfiles, dentro das faixas já permitidas: cross-spawn 7.0.6 → 7.1.2 no backend/frontend e ws 8.22.0 → 8.23.1 no frontend. Sem alterações de manifestos, framework ou regras de produto. O audit de ambos passou no limiar high; permanecem avisos moderados preexistentes (incluindo Next e instrumentação), que não são considerados resolvidos por este lote.
 
 Referências: [cross-spawn GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [ws GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr). Não foi usado audit fix --force nem desativada a verificação.
+## Ajuste do hero solicitado antes da implantação
+
+O usuário apontou repetição da marca e desalinhamento entre título, descrição e busca. A chamada visível passa a ser “Encontre seu próximo link.”, com a descrição “Grupos, canais, perfis e ofertas. Busque por nome ou escolha um assunto.”. O título SEO, a organização e os perfis oficiais continuam descrevendo a marca.
+
+A regra compartilhada do catálogo zerava as margens do parágrafo. O bloco de texto agora usa grid com alinhamento central e gap próprio, sem aumentar especificidade nem alterar a regra global. A largura máxima acompanha os 650 px da busca. Home e skeleton reutilizam o mesmo componente. Nenhum controle, rastreamento, filtro ou condição comercial foi alterado.
+
+A regressão de navegador confere o título em uma linha e os centros de título, descrição e busca em 320, 390, 768 e 1440 px, o espaçamento vertical e ausência de overflow, incluindo captura a 320 px com texto a 200%. Capturas precisam de inspeção visual; não são tratadas como aprovação automática.

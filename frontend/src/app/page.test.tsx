@@ -33,7 +33,7 @@ describe('home', () => {
     const sponsored = screen.getByRole('region', { name: 'Links em destaque' })
     expect(explore.compareDocumentPosition(sponsored) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('complementary').textContent).toContain('Publicar é grátis')
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Tem Link Aqui')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Encontre seu próximo link.')
     expect(screen.queryByRole('heading', { name: 'Explore por interesse' })).toBeNull()
     expect(within(sponsored).getByRole('link', { name: 'Comunidade' }).getAttribute('href')).toBe('/link/link?surfaceToken=token%2Bassinado')
     expect(within(sponsored).getByText('Patrocinado')).toBeTruthy()

@@ -371,17 +371,33 @@ test('paginação tem links HTML e canonical próprio, e cursor adulto não atra
   // The Suspense placeholder has the same heading; wait for the real catalog before measuring it.
   await expect(page.getByRole('button', { name: 'Mostrar mais', exact: true })).toBeVisible()
   const heading = page.getByRole('heading', { level: 1 })
-  await expect(heading).toHaveText('Tem Link Aqui')
-  for (const width of [320, 390, 1440]) {
+  await expect(heading).toHaveText('Encontre seu próximo link.')
+  for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.evaluate(() => document.fonts.ready)
     await expect(heading).toBeVisible()
     await expect(heading).toHaveCSS('line-height', /^\d+(?:\.\d+)?px$/)
     const size = await heading.evaluate(element => ({ height: element.getBoundingClientRect().height, line: parseFloat(getComputedStyle(element).lineHeight) }))
     expect(size.height).toBeLessThanOrEqual(size.line + 1)
+    const layout = await page.locator('section[aria-labelledby="home-title"]').evaluate(section => {
+      const title = section.querySelector('h1')!.getBoundingClientRect()
+      const description = section.querySelector('p')!.getBoundingClientRect()
+      const search = section.querySelector('[role="combobox"]')!.getBoundingClientRect()
+      return { title: title.x + title.width / 2, description: description.x + description.width / 2, search: search.x + search.width / 2, gap: description.y - title.bottom }
+    })
+    expect(Math.abs(layout.title - layout.description)).toBeLessThan(2)
+    expect(Math.abs(layout.title - layout.search)).toBeLessThan(2)
+    expect(layout.gap).toBeGreaterThanOrEqual(11)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await stableScreenshot(page, info.outputPath(`home-compact-${width}.png`))
   }
+  await page.setViewportSize({ width: 320, height: 900 })
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await expect(heading).toBeVisible()
+  await stableScreenshot(page, info.outputPath('home-compact-320-text200.png'))
+  await page.evaluate(() => { document.documentElement.style.removeProperty('font-size') })
+  await page.setViewportSize({ width: 1440, height: 900 })
   await expect(page.getByRole('button', { name: 'Mostrar mais', exact: true })).toBeVisible()
   const before = await page.locator('main a[href^="/link/"]').count()
   await page.getByRole('button', { name: 'Mostrar mais', exact: true }).focus()
